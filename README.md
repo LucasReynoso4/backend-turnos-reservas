@@ -9,7 +9,7 @@ Es el backend de un sistema de turnos y reservas. En esta primera pre entrega ar
 1. Clonar el repositorio:
 
 ```bash
-git clone https://github.com/<tu-usuario>/backend-turnos-reservas.git
+git clone https://github.com/LucasReynoso4/backend-turnos-reservas.git
 cd backend-turnos-reservas
 ```
 
