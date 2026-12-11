@@ -1,0 +1,15 @@
+{
+  "name": "backend-turnos-reservas",
+  "version": "1.0.0",
+  "description": "Backend para un sistema de turnos y reservas - Pre entrega 1",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "author": "Lucas Reynoso",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10"
+  }
+}
