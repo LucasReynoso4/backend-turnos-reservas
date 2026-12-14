@@ -2,7 +2,18 @@
 
 Proyecto del curso de Programación Backend I de Coderhouse.
 
-Es el backend de un sistema de turnos y reservas. En esta primera pre entrega armé la clase `ServiceManager`, que administra los servicios que se pueden reservar (por ejemplo un corte de pelo, un masaje, una consulta). Por ahora los servicios se guardan en memoria en un array, así que los datos se pierden cuando termina la ejecución.
+Es el backend de un sistema de turnos y reservas. Por ahora maneja el recurso **services** (los servicios que se pueden reservar, por ejemplo una consulta médica o un corte de pelo).
+
+- **Pre entrega 1:** clase `ServiceManager` para administrar los servicios en memoria.
+- **Pre entrega 2:** API REST con Express 5 que expone endpoints para consultar, crear, actualizar, eliminar y filtrar servicios usando el `ServiceManager`.
+
+Los datos se guardan en memoria, así que se pierden cada vez que se reinicia el servidor.
+
+## Tecnologías
+
+- Node.js (ESM)
+- Express 5
+- dotenv
 
 ## Instalación
 
@@ -32,20 +43,18 @@ NODE_ENV=development
 npm start
 ```
 
-Esto ejecuta `src/server.js`, que crea una instancia de `ServiceManager` y prueba todos sus métodos. Los resultados se muestran en la terminal.
+El servidor queda escuchando en `http://localhost:8080` (o el puerto que se haya puesto en `PORT`).
 
 ## Variables de entorno
 
-| Variable   | Descripción                                   | Ejemplo       |
-|------------|-----------------------------------------------|---------------|
-| `PORT`     | Puerto de la aplicación (tiene que ser un número) | `8080`        |
+| Variable   | Descripción                                                | Ejemplo       |
+|------------|------------------------------------------------------------|---------------|
+| `PORT`     | Puerto donde levanta el servidor (tiene que ser un número) | `8080`        |
 | `NODE_ENV` | Entorno de ejecución: `development`, `production` o `test` | `development` |
 
-Si falta alguna de las dos o tiene un valor inválido, la aplicación se detiene y muestra un mensaje de error en la consola.
+Si falta alguna de las dos o tiene un valor inválido, la aplicación no arranca y muestra un mensaje de error en la consola.
 
 ## Recurso services
-
-Cada servicio tiene esta estructura:
 
 | Campo         | Tipo    | Descripción                              |
 |---------------|---------|------------------------------------------|
@@ -54,91 +63,130 @@ Cada servicio tiene esta estructura:
 | `description` | string  | Descripción del servicio                 |
 | `duration`    | number  | Duración en minutos                      |
 | `price`       | number  | Precio del servicio                      |
-| `category`    | string  | Categoría (ej: Peluquería, Salud)        |
+| `category`    | string  | Categoría (ej: salud, peluqueria)        |
 | `available`   | boolean | Si el servicio está disponible o no      |
 
-Ejemplo:
+## Endpoints
+
+| Método | Ruta                 | Descripción                                              |
+|--------|----------------------|----------------------------------------------------------|
+| GET    | `/api/services`      | Lista todos los servicios. Admite filtros `category` y `available` |
+| GET    | `/api/services/:sid` | Devuelve un servicio por id                              |
+| POST   | `/api/services`      | Crea un servicio                                         |
+| PUT    | `/api/services/:sid` | Actualiza un servicio (no se puede cambiar el id)        |
+| DELETE | `/api/services/:sid` | Elimina un servicio                                      |
+
+### Formato de las respuestas
+
+Respuesta correcta:
 
 ```json
 {
-  "id": 1,
-  "name": "Corte de pelo",
-  "description": "Corte clasico con lavado incluido",
+  "status": "success",
+  "payload": []
+}
+```
+
+Respuesta con error:
+
+```json
+{
+  "status": "error",
+  "message": "Servicio no encontrado"
+}
+```
+
+### Códigos de estado
+
+| Código | Cuándo                                                      |
+|--------|-------------------------------------------------------------|
+| 200    | La operación salió bien                                     |
+| 201    | Se creó el servicio                                         |
+| 400    | Datos incompletos o inválidos, id con formato inválido, filtro inválido |
+| 404    | El servicio no existe                                       |
+| 500    | Error inesperado del servidor                               |
+
+## Ejemplos de uso
+
+Se pueden probar con Postman, Insomnia o Thunder Client. En los POST y PUT hay que mandar el body como JSON (`Content-Type: application/json`).
+
+### Crear un servicio
+
+`POST /api/services`
+
+```json
+{
+  "name": "Consulta médica general",
+  "description": "Consulta de atención primaria",
   "duration": 30,
-  "price": 8000,
-  "category": "Peluqueria",
+  "price": 12000,
+  "category": "salud",
   "available": true
 }
 ```
 
-## Uso de ServiceManager
+Respuesta `201`:
 
-```js
-import ServiceManager from "./managers/ServiceManager.js";
-
-const manager = new ServiceManager();
-```
-
-### addService(serviceData)
-
-Agrega un servicio y le asigna un id. Todos los campos son obligatorios (`available: false` es válido). Si falta alguno, tira un error.
-
-```js
-const servicio = manager.addService({
-  name: "Corte de pelo",
-  description: "Corte clasico con lavado incluido",
-  duration: 30,
-  price: 8000,
-  category: "Peluqueria",
-  available: true,
-});
-// { id: 1, name: "Corte de pelo", ... }
-
-try {
-  manager.addService({ name: "Manicura", price: 6000 });
-} catch (error) {
-  console.log(error.message);
-  // Servicio incompleto: son obligatorios name, description, duration, price, category y available
+```json
+{
+  "status": "success",
+  "message": "Servicio creado",
+  "payload": {
+    "id": 1,
+    "name": "Consulta médica general",
+    "description": "Consulta de atención primaria",
+    "duration": 30,
+    "price": 12000,
+    "category": "salud",
+    "available": true
+  }
 }
 ```
 
-### getServices()
+Si falta algún campo responde `400`:
 
-Devuelve todos los servicios.
-
-```js
-manager.getServices();
-// [ { id: 1, ... }, { id: 2, ... } ]
+```json
+{
+  "status": "error",
+  "message": "Servicio incompleto: son obligatorios name, description, duration, price, category y available"
+}
 ```
 
-### getServiceById(id)
+Tampoco se puede mandar el `id` en el body, porque lo genera el servidor.
 
-Devuelve el servicio con ese id o `null` si no existe.
+### Listar servicios
 
-```js
-manager.getServiceById(1);  // { id: 1, name: "Corte de pelo", ... }
-manager.getServiceById(99); // null
+- `GET /api/services` → todos los servicios
+- `GET /api/services?category=salud` → solo los de la categoría salud (no distingue mayúsculas)
+- `GET /api/services?available=true` → solo los disponibles
+- `GET /api/services?available=false` → solo los no disponibles
+- `GET /api/services?category=salud&available=true` → se pueden combinar
+
+Si no hay coincidencias devuelve `payload: []`. Si `available` no es `true` o `false` responde `400`.
+
+### Buscar un servicio por id
+
+- `GET /api/services/1` → `200` con el servicio
+- `GET /api/services/99` → `404` Servicio no encontrado
+- `GET /api/services/abc` → `400` El id tiene que ser un numero valido
+
+### Actualizar un servicio
+
+`PUT /api/services/1`
+
+```json
+{
+  "price": 15000,
+  "available": false
+}
 ```
 
-### updateService(id, updatedData)
+Responde `200` con el servicio actualizado. Solo se modifican los campos que se envían. Si se manda `id` en el body responde `400`, y si el servicio no existe responde `404`.
 
-Actualiza los campos que se le pasan. El id no se puede modificar (si viene en los datos se ignora). Devuelve `null` si el servicio no existe.
+### Eliminar un servicio
 
-```js
-manager.updateService(1, { price: 9500, available: false });
-// { id: 1, name: "Corte de pelo", price: 9500, available: false, ... }
-
-manager.updateService(99, { price: 1000 }); // null
-```
-
-### deleteService(id)
-
-Elimina el servicio y lo devuelve. Devuelve `null` si no existe.
-
-```js
-manager.deleteService(1);  // { id: 1, name: "Corte de pelo", ... }
-manager.deleteService(99); // null
-```
+- `DELETE /api/services/1` → `200` con el servicio eliminado
+- `DELETE /api/services/99` → `404` Servicio no encontrado
 
 ## Estructura del proyecto
 
@@ -146,11 +194,11 @@ manager.deleteService(99); // null
 backend-turnos-reservas/
 ├── src/
 │   ├── config/
-│   │   └── env.config.js
+│   │   └── env.config.js      # carga y valida las variables de entorno
 │   ├── managers/
-│   │   └── ServiceManager.js
-│   ├── app.js
-│   └── server.js
+│   │   └── ServiceManager.js  # logica de los servicios
+│   ├── app.js                 # configuracion de express y endpoints
+│   └── server.js              # levanta el servidor
 ├── package.json
 ├── package-lock.json
 ├── .env.example
